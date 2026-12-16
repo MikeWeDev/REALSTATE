@@ -44,14 +44,13 @@ const LEGAL_LINKS = [
 ];
 
 function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <footer
-      id="contact"
-      className="bg-gray-900 px-6 py-12 text-gray-300"
-    >
-      <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-10 border-b border-gray-800 pb-10">
+    <footer id="contact" className="bg-gray-900 px-6 py-12 text-gray-300">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 border-b border-gray-800 pb-10 sm:grid-cols-2 lg:grid-cols-12">
         {/* Brand & Socials */}
-        <div className="w-full sm:w-1/2 md:w-1/4 lg:w-[300px]">
+        <div className="lg:col-span-5">
           <a
             href="#home"
             className="inline-flex items-center text-3xl font-extrabold text-white focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a]"
@@ -64,7 +63,7 @@ function Footer() {
             <span className="ml-2 tracking-wider">MIKE</span>
           </a>
 
-          <p className="my-5 text-sm leading-relaxed text-gray-400">
+          <p className="my-5 max-w-md text-sm leading-relaxed text-gray-400">
             We help buyers, sellers, and investors find opportunity in every
             market move with honest advice, local insight, and a smooth path to
             closing.
@@ -91,7 +90,7 @@ function Footer() {
         </div>
 
         {/* Useful Links */}
-        <div className="w-1/2 sm:w-1/4 md:w-1/6">
+        <div className="lg:col-span-3">
           <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-white">
             Useful Links
           </h2>
@@ -112,7 +111,7 @@ function Footer() {
         </div>
 
         {/* Contact Info */}
-        <div className="w-full sm:w-1/2 md:w-1/4 lg:w-[300px]">
+        <div className="lg:col-span-4">
           <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-white">
             Contact Us
           </h2>
@@ -125,10 +124,10 @@ function Footer() {
               +251 15 345 12 345
             </a>
             <a
-              href="mailto:mikyasnegash2@gmail.com"
+              href="mailto:mikiyasnegash2@gmail.com"
               className="w-fit rounded transition duration-300 hover:text-[#0ca39a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
             >
-              mikyasnegash2@gmail.com
+              mikiyasnegash2@gmail.com
             </a>
           </address>
         </div>
@@ -138,23 +137,25 @@ function Footer() {
       <div className="mx-auto max-w-7xl pt-6">
         <div className="flex flex-col items-center justify-between gap-4 text-sm lg:flex-row">
           <p className="text-center text-gray-400 lg:text-left">
-            &copy; {new Date().getFullYear()}{" "}
+            &copy; {currentYear}{" "}
             <strong className="font-semibold text-gray-200">MIKE</strong> — All
             Rights Reserved.
           </p>
 
-          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-gray-400">
-            {LEGAL_LINKS.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  className="rounded transition duration-300 hover:text-[#0ca39a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <nav aria-label="Legal links">
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-gray-400">
+              {LEGAL_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="rounded transition duration-300 hover:text-[#0ca39a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </footer>
