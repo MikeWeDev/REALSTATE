@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { IoArrowBack, IoArrowForward } from "react-icons/io5";
 import { FaBed, FaBath } from "react-icons/fa";
 
@@ -73,53 +73,54 @@ const propertyPages = Array.from(
 function PropertyCard({ item }) {
   return (
     <article className="h-full">
-      <div className="h-full bg-white rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition duration-500 transform hover:-translate-y-1 border border-gray-100">
-        <div className="h-64 relative">
+      <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xl transition duration-500 hover:-translate-y-1 hover:shadow-2xl motion-reduce:transform-none motion-reduce:transition-none">
+        <div className="relative h-64 flex-shrink-0 overflow-hidden bg-gray-100">
           <img
             src={item.img}
             alt={item.title}
             loading="lazy"
-            className="w-full h-full object-cover"
+            decoding="async"
+            className="h-full w-full object-cover"
           />
 
-          <span className="absolute top-4 left-4 bg-[#07452d] text-white text-lg font-bold px-4 py-2 rounded-xl shadow-lg">
+          <span className="absolute left-4 top-4 rounded-xl bg-[#07452d] px-4 py-2 text-lg font-bold text-white shadow-lg">
             {item.price}
           </span>
-          <span className="absolute top-4 right-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#07452d] shadow-sm">
+          <span className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#07452d] shadow-sm">
             {item.badge}
           </span>
         </div>
 
-        <div className="p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-1 line-clamp-1">
+        <div className="flex flex-1 flex-col p-6">
+          <h3 className="mb-1 line-clamp-1 text-xl font-bold text-gray-900">
             {item.title}
-          </h2>
+          </h3>
 
-          <p className="text-gray-500 text-sm mb-4 line-clamp-1">
+          <p className="mb-4 line-clamp-1 text-sm text-gray-500">
             {item.location}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-gray-600 border-t border-gray-100 pt-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-gray-100 pt-4 text-gray-600">
             <span className="flex items-center text-sm font-medium">
               <FaBed
-                className="w-4 h-4 mr-2 text-[#0ca39a]"
+                className="mr-2 h-4 w-4 text-[#0ca39a]"
                 aria-hidden="true"
               />
-              {item.bedrooms} Bedrooms
+              {item.bedrooms} {item.bedrooms === 1 ? "Bedroom" : "Bedrooms"}
             </span>
 
             <span className="flex items-center text-sm font-medium">
               <FaBath
-                className="w-4 h-4 mr-2 text-[#0ca39a]"
+                className="mr-2 h-4 w-4 text-[#0ca39a]"
                 aria-hidden="true"
               />
-              {item.baths} Baths
+              {item.baths} {item.baths === 1 ? "Bath" : "Baths"}
             </span>
           </div>
 
           <a
             href="#contact"
-            className="mt-5 inline-flex w-full items-center justify-center rounded-full border border-[#0ca39a]/20 bg-[#ecfdfb] px-4 py-2.5 text-sm font-semibold text-[#07452d] transition duration-300 hover:border-[#0ca39a] hover:bg-[#dffaf6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ca39a]/20"
+            className="mt-auto inline-flex w-full items-center justify-center rounded-full border border-[#0ca39a]/20 bg-[#ecfdfb] px-4 py-2.5 text-sm font-semibold text-[#07452d] transition duration-300 hover:border-[#0ca39a] hover:bg-[#dffaf6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ca39a]/20 motion-reduce:transition-none"
           >
             Schedule a Visit
           </a>
@@ -132,27 +133,33 @@ function PropertyCard({ item }) {
 function Latest() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
+  const touchStartX = useRef(null);
 
   useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
     const desktopQuery = window.matchMedia("(min-width: 768px)");
 
-    const syncDesktopPage = () => {
-      if (desktopQuery.matches) {
+    const handleBreakpointChange = (event) => {
+      if (event.matches) {
         setCurrentPage(Math.floor(currentIndex / 3));
+      } else {
+        setCurrentIndex(currentPage * 3);
       }
     };
 
-    syncDesktopPage();
-    desktopQuery.addEventListener("change", syncDesktopPage);
-
+    desktopQuery.addEventListener("change", handleBreakpointChange);
     return () => {
-      desktopQuery.removeEventListener("change", syncDesktopPage);
+      desktopQuery.removeEventListener("change", handleBreakpointChange);
     };
-  }, [currentIndex]);
+  }, [currentIndex, currentPage]);
+
+  const isDesktopViewport = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(min-width: 768px)").matches;
 
   const nextSlide = () => {
-    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-    if (isDesktop) {
+    if (isDesktopViewport()) {
       setCurrentPage((prev) => (prev + 1) % propertyPages.length);
     } else {
       setCurrentIndex((prev) => (prev + 1) % data.length);
@@ -160,8 +167,7 @@ function Latest() {
   };
 
   const prevSlide = () => {
-    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-    if (isDesktop) {
+    if (isDesktopViewport()) {
       setCurrentPage(
         (prev) => (prev - 1 + propertyPages.length) % propertyPages.length,
       );
@@ -170,52 +176,79 @@ function Latest() {
     }
   };
 
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (event) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - event.changedTouches[0].clientX;
+    if (diff > 50) {
+      nextSlide();
+    } else if (diff < -50) {
+      prevSlide();
+    }
+    touchStartX.current = null;
+  };
+
   return (
-    <main className="container mx-auto px-4 py-20">
-      <div className="flex flex-col md:flex-row justify-between md:items-end mb-16 px-4 md:px-0 gap-6">
+    <section
+      aria-labelledby="latest-listings-heading"
+      className="container mx-auto px-4 py-20"
+    >
+      <div className="mb-16 flex flex-col justify-between gap-6 px-4 md:flex-row md:items-end md:px-0">
         <div className="max-w-xl">
-          <p className="text-[#0ca39a] text-lg font-bold uppercase tracking-wider mb-2">
+          <p className="mb-2 text-lg font-bold uppercase tracking-wider text-[#0ca39a]">
             CHECKOUT OUR NEW
           </p>
 
-          <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight">
+          <h2
+            id="latest-listings-heading"
+            className="text-4xl font-extrabold leading-tight text-gray-900 md:text-5xl"
+          >
             Latest <span className="text-[#07452d]">Listing Property</span>
-          </h1>
+          </h2>
 
-          <p className="text-gray-500 mt-4">
+          <p className="mt-4 text-gray-500">
             Explore our newest selected listings crafted to provide exceptional
             living standard and location quality.
           </p>
         </div>
 
-        <div className="hidden md:flex space-x-4 flex-shrink-0">
+        <div className="hidden flex-shrink-0 space-x-4 md:flex">
           <button
             type="button"
             onClick={prevSlide}
-            className="p-3 border-2 border-[#0ca39a] text-[#0ca39a] rounded-full hover:bg-[#0ca39a] hover:text-white transition duration-300 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a]"
-            aria-label="Previous property"
+            className="rounded-full border-2 border-[#0ca39a] p-3 text-[#0ca39a] shadow-md transition duration-300 hover:bg-[#0ca39a] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
+            aria-label="Previous property group"
           >
-            <IoArrowBack className="w-5 h-5" />
+            <IoArrowBack className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={nextSlide}
-            className="p-3 border-2 border-[#0ca39a] text-[#0ca39a] rounded-full hover:bg-[#0ca39a] hover:text-white transition duration-300 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a]"
-            aria-label="Next property"
+            className="rounded-full border-2 border-[#0ca39a] p-3 text-[#0ca39a] shadow-md transition duration-300 hover:bg-[#0ca39a] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
+            aria-label="Next property group"
           >
-            <IoArrowForward className="w-5 h-5" />
+            <IoArrowForward className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <section
+      <div
         className="relative overflow-hidden px-2"
+        role="region"
+        aria-roledescription="carousel"
         aria-label="Latest properties"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
+        {/* Mobile Carousel */}
         <div
-          className="flex md:hidden transition-transform duration-500 ease-in-out"
+          className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none md:hidden"
           style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+          aria-live="polite"
         >
           {data.map((item) => (
             <div key={item.id} className="w-full flex-shrink-0">
@@ -224,15 +257,16 @@ function Latest() {
           ))}
         </div>
 
+        {/* Desktop Carousel */}
         <div
-          className="hidden md:flex transition-transform duration-500 ease-in-out"
+          className="hidden transition-transform duration-500 ease-in-out motion-reduce:transition-none md:flex"
           style={{ transform: `translateX(-${currentPage * 100}%)` }}
           aria-live="polite"
         >
           {propertyPages.map((page, index) => (
             <div
               key={page[0].id}
-              className="w-full flex-shrink-0 grid grid-cols-3 gap-6"
+              className="grid w-full flex-shrink-0 grid-cols-3 gap-6"
               aria-label={`Property group ${index + 1} of ${propertyPages.length}`}
             >
               {page.map((item) => (
@@ -242,27 +276,29 @@ function Latest() {
           ))}
         </div>
 
-        <div className="flex md:hidden justify-between items-center absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 pointer-events-none">
+        {/* Mobile Prev/Next Buttons */}
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-between px-4 md:hidden">
           <button
             type="button"
             onClick={prevSlide}
-            className="pointer-events-auto p-3 bg-white/80 backdrop-blur-md border border-gray-200 text-[#07452d] rounded-full shadow-lg hover:bg-white transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a]"
+            className="pointer-events-auto rounded-full border border-gray-200 bg-white/85 p-3 text-[#07452d] shadow-lg backdrop-blur-md transition duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
             aria-label="Previous property"
           >
-            <IoArrowBack className="w-5 h-5" />
+            <IoArrowBack className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={nextSlide}
-            className="pointer-events-auto p-3 bg-white/80 backdrop-blur-md border border-gray-200 text-[#07452d] rounded-full shadow-lg hover:bg-white transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a]"
+            className="pointer-events-auto rounded-full border border-gray-200 bg-white/85 p-3 text-[#07452d] shadow-lg backdrop-blur-md transition duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
             aria-label="Next property"
           >
-            <IoArrowForward className="w-5 h-5" />
+            <IoArrowForward className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex md:hidden justify-center gap-2 mt-6">
+        {/* Mobile Dots */}
+        <div className="mt-6 flex justify-center gap-2 md:hidden">
           {data.map((item, index) => (
             <button
               key={item.id}
@@ -270,7 +306,7 @@ function Latest() {
               onClick={() => setCurrentIndex(index)}
               aria-label={`Show property ${index + 1}`}
               aria-current={index === currentIndex ? "true" : undefined}
-              className={`h-2 rounded-full transition-all duration-300 ${
+              className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none ${
                 index === currentIndex
                   ? "w-6 bg-[#0ca39a]"
                   : "w-2 bg-gray-300 hover:bg-[#0ca39a]"
@@ -278,8 +314,26 @@ function Latest() {
             />
           ))}
         </div>
-      </section>
-    </main>
+
+        {/* Desktop Pagination Dots */}
+        <div className="mt-8 hidden justify-center gap-2 md:flex">
+          {propertyPages.map((page, index) => (
+            <button
+              key={page[0].id}
+              type="button"
+              onClick={() => setCurrentPage(index)}
+              aria-label={`Show property group ${index + 1}`}
+              aria-current={index === currentPage ? "true" : undefined}
+              className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none ${
+                index === currentPage
+                  ? "w-8 bg-[#0ca39a]"
+                  : "w-2.5 bg-gray-300 hover:bg-[#0ca39a]"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
