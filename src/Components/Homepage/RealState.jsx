@@ -1,10 +1,14 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   FaBuilding,
   FaCity,
   FaRegHandshake,
   FaTree,
   FaHome,
+  FaArrowLeft,
+  FaArrowRight,
+  FaPause,
+  FaPlay,
 } from "react-icons/fa";
 
 // Image slider data
@@ -37,42 +41,6 @@ const LogoIcon = ({ Icon, colorClass }) => (
   <Icon className={`mr-2 h-8 w-8 ${colorClass}`} aria-hidden="true" />
 );
 
-const ArrowBack = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={2.5}
-    stroke="currentColor"
-    className="h-6 w-6"
-    aria-hidden="true"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-    />
-  </svg>
-);
-
-const ArrowForward = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={2.5}
-    stroke="currentColor"
-    className="h-6 w-6"
-    aria-hidden="true"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
-    />
-  </svg>
-);
-
 const RealState = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -83,6 +51,8 @@ const RealState = () => {
       ? document.visibilityState === "visible"
       : true
   );
+
+  const touchStartX = useRef(null);
 
   // Detect reduced-motion preference
   useEffect(() => {
@@ -135,15 +105,31 @@ const RealState = () => {
     }
   };
 
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (event) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - event.changedTouches[0].clientX;
+    if (diff > 50) {
+      nextSlide();
+    } else if (diff < -50) {
+      prevSlide();
+    }
+    touchStartX.current = null;
+  };
+
+  const isAutoplayActive =
+    !isPaused && !isManuallyPaused && !prefersReducedMotion && isPageVisible;
+
   // Pause autoplay when hovered, focused, manually paused, reduced motion is preferred, or tab is hidden
   useEffect(() => {
-    if (isPaused || isManuallyPaused || prefersReducedMotion || !isPageVisible) {
-      return undefined;
-    }
+    if (!isAutoplayActive) return undefined;
 
     const interval = setInterval(nextSlide, 4000);
     return () => clearInterval(interval);
-  }, [isPaused, isManuallyPaused, prefersReducedMotion, isPageVisible, nextSlide]);
+  }, [isAutoplayActive, nextSlide]);
 
   return (
     <section
@@ -211,6 +197,8 @@ const RealState = () => {
             tabIndex={0}
             className="relative aspect-video w-full overflow-hidden rounded-2xl shadow-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ca39a]/40 lg:w-1/2"
             onKeyDown={handleCarouselKeyDown}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onFocus={() => setIsPaused(true)}
@@ -220,6 +208,15 @@ const RealState = () => {
               }
             }}
           >
+            {/* Screen-reader announcement */}
+            <div
+              className="sr-only"
+              aria-live={isAutoplayActive ? "off" : "polite"}
+              aria-atomic="true"
+            >
+              Slide {currentIndex + 1} of {data.length}: {data[currentIndex].alt}
+            </div>
+
             <div
               className={`flex h-full ${
                 prefersReducedMotion
@@ -237,6 +234,8 @@ const RealState = () => {
                   src={item.img}
                   alt={item.alt}
                   loading={index === 0 ? "eager" : "lazy"}
+                  decoding={index === 0 ? "sync" : "async"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
                 />
               ))}
             </div>
@@ -248,7 +247,7 @@ const RealState = () => {
                 aria-label="Previous property image"
                 className="rounded-full bg-white/30 p-3 text-white shadow-lg backdrop-blur-sm transition duration-300 hover:bg-white/80 hover:text-[#0ca39a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
               >
-                <ArrowBack />
+                <FaArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -259,7 +258,7 @@ const RealState = () => {
                 aria-label="Next property image"
                 className="rounded-full bg-white/30 p-3 text-white shadow-lg backdrop-blur-sm transition duration-300 hover:bg-white/80 hover:text-[#0ca39a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
               >
-                <ArrowForward />
+                <FaArrowRight className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -287,9 +286,13 @@ const RealState = () => {
                     ? "Resume slideshow autoplay"
                     : "Pause slideshow autoplay"
                 }
-                className="ml-2 rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm transition duration-200 hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
+                className="ml-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition duration-200 hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ca39a] motion-reduce:transition-none"
               >
-                {isManuallyPaused ? "Play" : "Pause"}
+                {isManuallyPaused ? (
+                  <FaPlay className="h-2.5 w-2.5" aria-hidden="true" />
+                ) : (
+                  <FaPause className="h-2.5 w-2.5" aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
